@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+import { CONFIG, LEVELS } from "./config.js";
 import { AudioEngine } from "./audio.js";
 import { ParticleSystem } from "./particles.js";
 import { Player } from "./player.js";
@@ -21,6 +21,7 @@ export class Game {
     this.player = new Player(this.width / 2, this.height / 2);
 
     this.state = "menu"; // "menu" | "playing" | "paused" | "gameover"
+    this.level = LEVELS.cinder;
     this.score = 0;
     this.bestScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY) || 0);
     this.sporesCollected = 0;
@@ -52,6 +53,19 @@ export class Game {
     this.world.resize(this.width, this.height);
     this.player.x = clamp(this.player.x, 30, this.width - 30);
     this.player.y = clamp(this.player.y, 30, this.height - 30);
+  }
+
+  setLevel(levelId) {
+    if (LEVELS[levelId]) {
+      this.level = LEVELS[levelId];
+    }
+  }
+
+  returnToMenu() {
+    this.state = "menu";
+    this.world.clearEntities();
+    this.particles.clear();
+    this.ui.showMenu();
   }
 
   start() {
@@ -167,18 +181,18 @@ export class Game {
       this.world.spawnCryo(this.player, difficulty);
       this.cryoTimer = Math.max(
         CONFIG.CRYO_SPAWN_INTERVAL_MIN,
-        CONFIG.CRYO_SPAWN_INTERVAL_BASE - difficulty * 0.42
+        this.level.cryoIntervalBase - difficulty * 0.42
       );
     }
 
     const inputDir = this.getInputDirection();
-    this.player.update(dt, inputDir, this.world, this.particles);
+    this.player.update(dt, inputDir, this.world, this.particles, this.level.coolRate);
     this.world.update(dt, this.time, this.particles);
     this.particles.update(dt);
 
     // Multiplier & passive survival score
     const optimal = this.player.isOptimal();
-    const mult = optimal ? CONFIG.OPTIMAL_MULTIPLIER : 1;
+    const mult = (optimal ? CONFIG.OPTIMAL_MULTIPLIER : 1) * this.level.scoreBonus;
     this.score += CONFIG.SURVIVAL_POINTS_PER_SEC * mult * dt;
 
     // Collect spores

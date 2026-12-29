@@ -40,3 +40,27 @@ export const CONFIG = {
   MAX_PARTICLES: 260,
   STORAGE_KEY: "ember_thermophile_best_score",
 };
+
+export const LEVELS = {
+  cinder: {
+    id: "cinder",
+    label: "Cinder Hall",
+    coolRate: 3.0,
+    cryoIntervalBase: 2.5,
+    scoreBonus: 1.0,
+  },
+  foundry: {
+    id: "foundry",
+    label: "Bellows Foundry",
+    coolRate: 3.8,
+    cryoIntervalBase: 1.9,
+    scoreBonus: 1.35,
+  },
+  inferno: {
+    id: "inferno",
+    label: "Inferno Core",
+    coolRate: 4.8,
+    cryoIntervalBase: 1.4,
+    scoreBonus: 1.75,
+  },
+};

@@ -15,12 +15,18 @@ const elements = {
   btnMute: document.getElementById("btn-mute"),
   btnPause: document.getElementById("btn-pause"),
   overlayMenu: document.getElementById("overlay-menu"),
+  overlayInstructions: document.getElementById("overlay-instructions"),
   overlayPause: document.getElementById("overlay-pause"),
   overlayGameOver: document.getElementById("overlay-gameover"),
   btnStart: document.getElementById("btn-start"),
+  btnInstructions: document.getElementById("btn-instructions"),
+  btnInstructionsBack: document.getElementById("btn-instructions-back"),
   btnResume: document.getElementById("btn-resume"),
   btnRestartPause: document.getElementById("btn-restart-pause"),
+  btnMenuPause: document.getElementById("btn-menu-pause"),
   btnRetry: document.getElementById("btn-retry"),
+  btnMenuOver: document.getElementById("btn-menu-over"),
+  levelButtons: document.querySelectorAll(".level-btn"),
   overScore: document.getElementById("over-score"),
   overBest: document.getElementById("over-best"),
   overTime: document.getElementById("over-time"),
@@ -28,9 +34,17 @@ const elements = {
 };
 
 const ui = {
+  showMenu() {
+    elements.hud.classList.add("hidden");
+    elements.overlayMenu.classList.remove("hidden");
+    elements.overlayInstructions.classList.add("hidden");
+    elements.overlayPause.classList.add("hidden");
+    elements.overlayGameOver.classList.add("hidden");
+  },
   showPlaying() {
     elements.hud.classList.remove("hidden");
     elements.overlayMenu.classList.add("hidden");
+    elements.overlayInstructions.classList.add("hidden");
     elements.overlayPause.classList.add("hidden");
     elements.overlayGameOver.classList.add("hidden");
   },
@@ -66,11 +80,29 @@ const game = new Game(canvas, ui);
 
 // UI buttons
 elements.btnStart.addEventListener("click", () => game.start());
+elements.btnInstructions.addEventListener("click", () => {
+  elements.overlayMenu.classList.add("hidden");
+  elements.overlayInstructions.classList.remove("hidden");
+});
+elements.btnInstructionsBack.addEventListener("click", () => {
+  elements.overlayInstructions.classList.add("hidden");
+  elements.overlayMenu.classList.remove("hidden");
+});
 elements.btnRetry.addEventListener("click", () => game.start());
+elements.btnMenuOver.addEventListener("click", () => game.returnToMenu());
 elements.btnResume.addEventListener("click", () => game.togglePause());
 elements.btnRestartPause.addEventListener("click", () => game.start());
+elements.btnMenuPause.addEventListener("click", () => game.returnToMenu());
 elements.btnPause.addEventListener("click", () => game.togglePause());
 elements.btnMute.addEventListener("click", () => game.toggleMute());
+
+elements.levelButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    elements.levelButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    game.setLevel(btn.dataset.level);
+  });
+});
 
 // Resize
 window.addEventListener("resize", () => game.resize());

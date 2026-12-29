@@ -46,7 +46,7 @@ export class Player {
     return true;
   }
 
-  update(dt, inputDir, world, particles) {
+  update(dt, inputDir, world, particles, coolRate = CONFIG.AMBIENT_COOL_RATE) {
     this.wobblePhase += dt * 7;
 
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
@@ -97,7 +97,7 @@ export class Player {
 
     // Temperature physics
     const heatFactor = world.getHeatFactor(this.x, this.y);
-    const deltaTemp = (heatFactor * CONFIG.VENT_HEAT_RATE - CONFIG.AMBIENT_COOL_RATE) * dt;
+    const deltaTemp = (heatFactor * CONFIG.VENT_HEAT_RATE - coolRate) * dt;
     this.temp = clamp(this.temp + deltaTemp, CONFIG.TEMP_MIN, CONFIG.TEMP_MAX);
   }
 

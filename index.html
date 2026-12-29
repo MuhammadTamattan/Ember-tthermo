@@ -58,20 +58,50 @@
     <!-- Start Overlay -->
     <div id="overlay-menu" class="overlay">
       <div class="panel">
-        <div class="badge">DEEP-SEA SURVIVAL</div>
+        <div class="badge">BLACKSMITH BELLOWS ROOM</div>
         <h1 class="title">Ember <span>Thermophile</span></h1>
         <p class="subtitle">
-          Thrive in the hydrothermal vents. Collect ember spores, stay in the
-          <strong>Optimal Heat Zone</strong> for a <strong>2x</strong> score boost, and avoid cryo-drifters.
+          Survive the dark forge. Warm up at glowing furnaces, hold the
+          <strong>Optimal Heat Zone</strong> for <strong>2x</strong> points, and shatter cryo-drifters.
         </p>
 
-        <div class="controls-grid">
-          <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
-          <div class="control-item"><kbd>Space</kbd> / <kbd>Click</kbd> Ember Dash</div>
-          <div class="control-item"><kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute</div>
+        <div class="level-section">
+          <div class="section-label">SELECT LEVEL</div>
+          <div class="level-grid" role="group" aria-label="Level selection">
+            <button class="level-btn active" type="button" data-level="cinder">
+              <span class="level-name">Cinder Hall</span>
+              <span class="level-tag">1.0x · Normal</span>
+            </button>
+            <button class="level-btn" type="button" data-level="foundry">
+              <span class="level-name">Bellows Foundry</span>
+              <span class="level-tag">1.35x · Hard</span>
+            </button>
+            <button class="level-btn" type="button" data-level="inferno">
+              <span class="level-name">Inferno Core</span>
+              <span class="level-tag">1.75x · Extreme</span>
+            </button>
+          </div>
         </div>
 
-        <button id="btn-start" class="primary-btn" type="button">Ignite &amp; Dive</button>
+        <div class="btn-row menu-actions">
+          <button id="btn-start" class="primary-btn" type="button">Play Game</button>
+          <button id="btn-instructions" class="secondary-btn" type="button">Instructions</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="overlay-instructions" class="overlay hidden">
+      <div class="panel panel-compact">
+        <div class="badge">HOW TO PLAY</div>
+        <h2 class="overlay-heading">Instructions</h2>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> or Mouse to Move</div>
+          <div class="control-item"><kbd>Space</kbd> / <kbd>Click</kbd> Ember Dash &amp; Shatter</div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute</div>
+          <div class="control-item">Stay near <strong>glowing furnaces</strong> to keep core temp between <strong>45°C–85°C</strong> for a <strong>2x</strong> score boost.</div>
+        </div>
+        <button id="btn-instructions-back" class="primary-btn" type="button">Back to Menu</button>
       </div>
     </div>
 
@@ -83,6 +113,7 @@
         <div class="btn-row">
           <button id="btn-resume" class="primary-btn" type="button">Resume</button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">Restart</button>
+          <button id="btn-menu-pause" class="secondary-btn" type="button">Menu</button>
         </div>
       </div>
     </div>
@@ -110,7 +141,10 @@
             <span id="over-spores" class="summary-value">0</span>
           </div>
         </div>
-        <button id="btn-retry" class="primary-btn" type="button">Re-Ignite</button>
+        <div class="btn-row">
+          <button id="btn-retry" class="primary-btn" type="button">Play Again</button>
+          <button id="btn-menu-over" class="secondary-btn" type="button">Menu</button>
+        </div>
       </div>
     </div>
   </div>
