@@ -85,7 +85,7 @@ export class Game {
     this.shakeTimer = 0;
 
     this.particles.clear();
-    this.world.generateVents();
+    this.world.generateVents(this.level.id);
     this.world.lockDoors();
     this.world.clearEntities();
     this.player.reset(this.width / 2, this.height / 2);

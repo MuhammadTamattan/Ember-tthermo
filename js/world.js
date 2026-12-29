@@ -107,19 +107,43 @@ export class World {
     }
   }
 
-  generateVents() {
+  generateVents(levelId = "cinder") {
     this.vents = [];
-    const targetCount = Math.min(
-      CONFIG.VENT_COUNT_MAX,
-      Math.max(CONFIG.VENT_COUNT_MIN, Math.round((this.width * this.height) / 280000))
-    );
+    const targetCount =
+      levelId === "cinder"
+        ? 2
+        : Math.min(
+            CONFIG.VENT_COUNT_MAX,
+            Math.max(CONFIG.VENT_COUNT_MIN, Math.round((this.width * this.height) / 280000))
+          );
+
+    // Level 1 uses one auxiliary door on the right wall; higher levels use both
+    if (levelId === "cinder") {
+      this.doors = [
+        { x: this.width - 48, y: this.height * 0.52, w: 30, h: 112, unlocked: false, openProgress: 0, side: "right" },
+      ];
+    } else {
+      this.doors = [
+        { x: 18, y: this.height * 0.52, w: 30, h: 112, unlocked: false, openProgress: 0, side: "left" },
+        { x: this.width - 48, y: this.height * 0.52, w: 30, h: 112, unlocked: false, openProgress: 0, side: "right" },
+      ];
+    }
+
     const pad = 120;
     let attempts = 0;
     while (this.vents.length < targetCount && attempts < 80) {
       attempts++;
       const radius = rand(CONFIG.VENT_MIN_RADIUS, CONFIG.VENT_MAX_RADIUS);
-      const x = rand(pad, Math.max(pad + 1, this.width - pad));
-      const y = rand(pad, Math.max(pad + 1, this.height - pad));
+      const x =
+        levelId === "cinder"
+          ? this.vents.length === 0
+            ? this.width * 0.3
+            : this.width * 0.7
+          : rand(pad, Math.max(pad + 1, this.width - pad));
+      const y =
+        levelId === "cinder"
+          ? this.height * 0.54
+          : rand(pad, Math.max(pad + 1, this.height - pad));
       const overlaps = this.vents.some((v) => dist(x, y, v.x, v.y) < v.radius + radius + 76);
       if (!overlaps) {
         const startTemp = rand(55, 100);
@@ -132,7 +156,7 @@ export class World {
           pulseSpeed: rand(1.6, 2.5),
           temp: startTemp,
           maxTemp: 100,
-          coolRate: rand(1.2, 2.6),
+          coolRate: levelId === "cinder" ? rand(0.8, 1.4) : rand(1.2, 2.6),
           stokeCooldown: 0,
         });
       }
