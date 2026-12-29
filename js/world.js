@@ -11,6 +11,7 @@ export class World {
     this.specks = []; // floating ash/soot motes
     this.charcoalBeds = [];
     this.chains = [];
+    this.thermopile = null; // { a: vent, b: vent, gradient: 0, energy: 0 }
     this.bgCanvas = document.createElement("canvas");
     this.bgDirty = true;
 
@@ -116,6 +117,53 @@ export class World {
         });
       }
     }
+
+    // Connect first two vents as the Cinder Hearth Thermopile
+    if (this.vents.length >= 2) {
+      this.vents[0].temp = 96;
+      this.vents[1].temp = 28;
+      this.thermopile = {
+        a: this.vents[0],
+        b: this.vents[1],
+        gradient: 0,
+        energy: 0,
+        pulseOffset: 0,
+      };
+    } else {
+      this.thermopile = null;
+    }
+  }
+
+  getThermopileMidpoint() {
+    if (!this.thermopile) return null;
+    const { a, b } = this.thermopile;
+    return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+  }
+
+  harvestThermopile(playerX, playerY, dt, particles) {
+    if (!this.thermopile) return 0;
+    const mid = this.getThermopileMidpoint();
+    if (!mid || this.thermopile.gradient < 12) return 0;
+    if (dist(playerX, playerY, mid.x, mid.y) < 52) {
+      const rate = this.thermopile.gradient * 0.42;
+      const gained = rate * dt;
+      this.thermopile.energy += gained;
+      if (particles && Math.random() < dt * 16) {
+        particles.spawn({
+          x: mid.x + rand(-14, 14),
+          y: mid.y + rand(-14, 14),
+          vx: (playerX - mid.x) * 2.5,
+          vy: (playerY - mid.y) * 2.5,
+          life: 0.35,
+          size: 3.5,
+          color: "#ffd166",
+          glow: true,
+          drag: 0.94,
+        });
+      }
+      return gained;
+    }
+    return 0;
   }
 
   clearEntities() {
@@ -408,6 +456,13 @@ export class World {
       }
     }
 
+    // Update thermopile heat gradient ΔT = |Ta - Tb|
+    if (this.thermopile) {
+      const { a, b } = this.thermopile;
+      this.thermopile.gradient = Math.abs(a.temp - b.temp);
+      this.thermopile.pulseOffset += dt * (1.2 + this.thermopile.gradient * 0.045);
+    }
+
     // Spores drift
     for (const s of this.spores) {
       s.x += s.vx * dt;
@@ -514,6 +569,57 @@ export class World {
       ctx.beginPath();
       ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Cinder Hearth Thermopile conduit linking two heat nodes
+    if (this.thermopile) {
+      const { a, b, gradient, pulseOffset } = this.thermopile;
+      const mid = this.getThermopileMidpoint();
+      const gradRatio = Math.min(1, gradient / 70);
+
+      // Conduit outer pipe
+      ctx.save();
+      ctx.strokeStyle = "#3a2d28";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Inner heat-gradient energy line
+      const lineGrad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      lineGrad.addColorStop(0, a.temp >= b.temp ? "#ffd166" : "#64d8ff");
+      lineGrad.addColorStop(1, b.temp > a.temp ? "#ffd166" : "#64d8ff");
+      ctx.strokeStyle = lineGrad;
+      ctx.globalAlpha = 0.25 + gradRatio * 0.7;
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = a.temp >= b.temp ? -pulseOffset * 28 : pulseOffset * 28;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Midpoint harvest node badge
+      ctx.save();
+      ctx.shadowColor = gradient >= 12 ? "#ffd166" : "#64d8ff";
+      ctx.shadowBlur = gradient >= 12 ? 16 : 6;
+      ctx.fillStyle = "#1b1414";
+      ctx.beginPath();
+      ctx.arc(mid.x, mid.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = gradient >= 12 ? "#ffd166" : "#6c757d";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.font = "800 10px Inter, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = gradient >= 12 ? "#ffd166" : "#9eb0c9";
+      ctx.fillText(`Δ${Math.round(gradient)}°`, mid.x, mid.y + 4);
+      ctx.restore();
     }
 
     // Glowing furnaces / cooling ember sources

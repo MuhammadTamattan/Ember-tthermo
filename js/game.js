@@ -205,6 +205,18 @@ export class Game {
     const mult = (optimal ? CONFIG.OPTIMAL_MULTIPLIER : 1) * this.level.scoreBonus;
     this.score += CONFIG.SURVIVAL_POINTS_PER_SEC * mult * dt;
 
+    // Harvest Cinder Hearth Thermopile heat gradient for bonus energy & score
+    const harvested = this.world.harvestThermopile(
+      this.player.x,
+      this.player.y,
+      dt,
+      this.particles
+    );
+    if (harvested > 0) {
+      this.score += harvested * 4.5 * mult;
+      this.player.dashCooldown = Math.max(0, this.player.dashCooldown - dt * 1.4);
+    }
+
     // Collect spores
     for (let i = this.world.spores.length - 1; i >= 0; i--) {
       const s = this.world.spores[i];
