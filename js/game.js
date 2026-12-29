@@ -25,6 +25,9 @@ export class Game {
     this.score = 0;
     this.bestScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY) || 0);
     this.sporesCollected = 0;
+    this.storedEnergy = 0;
+    this.maxEnergy = 100;
+    this.activations = 0;
     this.elapsed = 0;
     this.time = 0;
     this.sporeTimer = 0;
@@ -74,6 +77,8 @@ export class Game {
     this.state = "playing";
     this.score = 0;
     this.sporesCollected = 0;
+    this.storedEnergy = 0;
+    this.activations = 0;
     this.elapsed = 0;
     this.sporeTimer = 0;
     this.cryoTimer = 1.2;
@@ -213,8 +218,17 @@ export class Game {
       this.particles
     );
     if (harvested > 0) {
+      this.storedEnergy = Math.min(this.maxEnergy, this.storedEnergy + harvested * 1.4);
       this.score += harvested * 4.5 * mult;
       this.player.dashCooldown = Math.max(0, this.player.dashCooldown - dt * 1.4);
+      if (this.storedEnergy >= this.maxEnergy) {
+        this.storedEnergy = 0;
+        this.activations += 1;
+        this.score += 200 * mult;
+        this.player.temp = clamp(this.player.temp + 18, CONFIG.TEMP_MIN, CONFIG.TEMP_MAX);
+        this.particles.burst(this.player.x, this.player.y, 24, "#ffd166", 70, 240, 4.5);
+        this.audio.playSpore(true);
+      }
     }
 
     // Collect spores
@@ -295,6 +309,8 @@ export class Game {
       optimal,
       dashRatio: clamp(dashReady, 0, 1),
       dashReady: this.player.dashCooldown <= 0,
+      energy: Math.round(this.storedEnergy),
+      activations: this.activations,
     });
   }
 

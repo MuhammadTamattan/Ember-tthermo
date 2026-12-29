@@ -7,6 +7,8 @@ const elements = {
   hudScore: document.getElementById("hud-score"),
   hudBest: document.getElementById("hud-best"),
   hudMult: document.getElementById("hud-mult"),
+  hudEnergy: document.getElementById("hud-energy"),
+  hudActivations: document.getElementById("hud-activations"),
   multBox: document.getElementById("multiplier-box"),
   hudTempText: document.getElementById("hud-temp-text"),
   hudTempFill: document.getElementById("hud-temp-fill"),
@@ -61,10 +63,12 @@ const ui = {
   updateBest(best) {
     elements.hudBest.textContent = best;
   },
-  updateHud({ score, best, temp, optimal, dashRatio, dashReady }) {
+  updateHud({ score, best, temp, optimal, dashRatio, dashReady, energy = 0, activations = 0 }) {
     elements.hudScore.textContent = score;
     elements.hudBest.textContent = best;
     elements.hudMult.textContent = optimal ? "2x" : "1x";
+    if (elements.hudEnergy) elements.hudEnergy.textContent = `${energy}%`;
+    if (elements.hudActivations) elements.hudActivations.textContent = activations;
     elements.multBox.classList.toggle("optimal", optimal);
     elements.hudTempText.textContent = `${Math.round(temp)}°C`;
     elements.hudTempFill.style.width = `${temp}%`;
