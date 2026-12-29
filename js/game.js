@@ -124,9 +124,10 @@ export class Game {
   }
 
   run() {
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.lastFrame = performance.now();
     const loop = (now) => {
-      const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
       this.lastFrame = now;
       this.update(dt);
       this.render();
@@ -268,7 +269,9 @@ export class Game {
       this.ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    this.world.draw(this.ctx, this.time);
+    const px = ((this.player.x / Math.max(1, this.width)) - 0.5) * -14;
+    const py = ((this.player.y / Math.max(1, this.height)) - 0.5) * -10;
+    this.world.draw(this.ctx, this.time, px, py);
     this.particles.draw(this.ctx);
 
     if (this.state === "playing" || this.state === "paused") {

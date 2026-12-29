@@ -75,6 +75,13 @@ elements.btnMute.addEventListener("click", () => game.toggleMute());
 // Resize
 window.addEventListener("resize", () => game.resize());
 
+// Auto-pause when tab is hidden
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && game.state === "playing") {
+    game.togglePause();
+  }
+});
+
 // Keyboard controls
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {

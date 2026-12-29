@@ -426,11 +426,14 @@ export class World {
     ctx.restore();
   }
 
-  draw(ctx, time) {
+  draw(ctx, time, parallaxX = 0, parallaxY = 0) {
     if (this.bgDirty) {
       this.buildBackground();
     }
+    ctx.save();
+    ctx.translate(parallaxX * 0.4, parallaxY * 0.4);
     ctx.drawImage(this.bgCanvas, 0, 0);
+    ctx.restore();
 
     // Swaying hanging iron chains
     ctx.save();
