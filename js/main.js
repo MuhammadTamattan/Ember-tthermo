@@ -123,6 +123,8 @@ window.addEventListener("keydown", (e) => {
 
   if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
     game.triggerDash();
+  } else if (e.code === "KeyE") {
+    game.stokeNearbyVent();
   } else if (e.code === "KeyP" || e.code === "Escape") {
     game.togglePause();
   } else if (e.code === "KeyM") {

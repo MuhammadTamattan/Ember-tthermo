@@ -101,6 +101,7 @@ export class World {
       const y = rand(pad, Math.max(pad + 1, this.height - pad));
       const overlaps = this.vents.some((v) => dist(x, y, v.x, v.y) < v.radius + radius + 76);
       if (!overlaps) {
+        const startTemp = rand(55, 100);
         this.vents.push({
           x,
           y,
@@ -108,6 +109,10 @@ export class World {
           coreRadius: rand(22, 30),
           phase: rand(0, Math.PI * 2),
           pulseSpeed: rand(1.6, 2.5),
+          temp: startTemp,
+          maxTemp: 100,
+          coolRate: rand(1.2, 2.6),
+          stokeCooldown: 0,
         });
       }
     }
@@ -171,12 +176,37 @@ export class World {
     let best = 0;
     for (const v of this.vents) {
       const d = dist(x, y, v.x, v.y);
-      if (d < v.radius) {
-        const factor = 1 - d / v.radius;
+      if (d < v.radius && v.temp > 5) {
+        const heatRatio = v.temp / v.maxTemp;
+        const factor = (1 - d / v.radius) * heatRatio;
         if (factor > best) best = factor;
       }
     }
     return best;
+  }
+
+  getNearestVent(x, y, maxRange = null) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const v of this.vents) {
+      const d = dist(x, y, v.x, v.y);
+      const limit = maxRange !== null ? maxRange : v.radius + 16;
+      if (d < limit && d < bestDist) {
+        best = v;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  stokeVent(vent, amount = 42, particles = null) {
+    if (!vent || vent.stokeCooldown > 0) return false;
+    vent.temp = Math.min(vent.maxTemp, vent.temp + amount);
+    vent.stokeCooldown = 0.6;
+    if (particles) {
+      particles.burst(vent.x, vent.y, 18, "#ffd166", 55, 190, 4);
+    }
+    return true;
   }
 
   buildBackground() {
@@ -354,20 +384,25 @@ export class World {
       }
     }
 
-    // Furnace sparks and heat embers
+    // Cooling ember sources: temperature decays slowly over time
     for (const v of this.vents) {
-      if (Math.random() < dt * 8) {
+      if (v.stokeCooldown > 0) v.stokeCooldown = Math.max(0, v.stokeCooldown - dt);
+      v.temp = Math.max(8, v.temp - v.coolRate * dt);
+
+      const heatRatio = v.temp / v.maxTemp;
+      // Furnace sparks scaled by current heat level
+      if (Math.random() < dt * (2 + heatRatio * 8)) {
         const angle = rand(0, Math.PI * 2);
         const rad = rand(0, v.coreRadius);
         particles.spawn({
           x: v.x + Math.cos(angle) * rad,
           y: v.y + Math.sin(angle) * rad,
           vx: rand(-16, 16),
-          vy: rand(-68, -28),
-          life: rand(0.55, 1.2),
-          size: rand(1.8, 4.2),
-          color: Math.random() < 0.5 ? "#ff9f43" : "#ffd166",
-          glow: true,
+          vy: rand(-68 * (0.4 + heatRatio * 0.6), -22),
+          life: rand(0.45, 1.15),
+          size: rand(1.6, 2.2 + heatRatio * 2.2),
+          color: heatRatio > 0.55 ? "#ffd166" : heatRatio > 0.25 ? "#ff7b2e" : "#8a4b38",
+          glow: heatRatio > 0.25,
           drag: 0.99,
         });
       }
@@ -481,16 +516,27 @@ export class World {
       ctx.fill();
     }
 
-    // Glowing furnaces (heat zones)
+    // Glowing furnaces / cooling ember sources
     for (const v of this.vents) {
-      const pulse = 1 + Math.sin(time * v.pulseSpeed + v.phase) * 0.06;
+      const heatRatio = Math.max(0, Math.min(1, v.temp / v.maxTemp));
+      const pulse = 1 + Math.sin(time * v.pulseSpeed + v.phase) * (0.03 + heatRatio * 0.04);
       const outerR = v.radius * pulse;
 
-      // Warm radial firelight glow
+      // Status color based on heat level
+      const ringColor =
+        heatRatio > 0.72
+          ? "#ffd166"
+          : heatRatio > 0.4
+          ? "#ff8c42"
+          : heatRatio > 0.18
+          ? "#c8553d"
+          : "#6c757d";
+
+      // Warm radial firelight glow scaled by heat level
       const grad = ctx.createRadialGradient(v.x, v.y, 4, v.x, v.y, outerR);
-      grad.addColorStop(0, "rgba(255, 204, 92, 0.62)");
-      grad.addColorStop(0.3, "rgba(255, 114, 34, 0.3)");
-      grad.addColorStop(0.7, "rgba(220, 62, 18, 0.09)");
+      grad.addColorStop(0, `rgba(255, 204, 92, ${0.15 + heatRatio * 0.52})`);
+      grad.addColorStop(0.32, `rgba(255, 114, 34, ${0.06 + heatRatio * 0.26})`);
+      grad.addColorStop(0.72, `rgba(220, 62, 18, ${heatRatio * 0.1})`);
       grad.addColorStop(1, "rgba(220, 62, 18, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -499,7 +545,7 @@ export class World {
 
       // Subtle dashed heat boundary ring
       ctx.save();
-      ctx.strokeStyle = "rgba(255, 168, 76, 0.2)";
+      ctx.strokeStyle = `rgba(255, 168, 76, ${0.08 + heatRatio * 0.18})`;
       ctx.lineWidth = 1.25;
       ctx.setLineDash([6, 8]);
       ctx.beginPath();
@@ -511,17 +557,29 @@ export class World {
       const coreR = v.coreRadius;
       ctx.fillStyle = "#261d1c";
       ctx.beginPath();
-      ctx.arc(v.x, v.y, coreR + 6, 0, Math.PI * 2);
+      ctx.arc(v.x, v.y, coreR + 7, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#4c3b36";
-      ctx.lineWidth = 2.5;
+
+      // Diegetic heat level arc around furnace rim
+      ctx.save();
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, coreR + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * heatRatio);
       ctx.stroke();
+      ctx.restore();
 
       // Molten furnace grate core
       const coreGrad = ctx.createRadialGradient(v.x, v.y, 2, v.x, v.y, coreR);
-      coreGrad.addColorStop(0, "#fff5cc");
-      coreGrad.addColorStop(0.45, "#ff7b2e");
-      coreGrad.addColorStop(1, "#5c1b0c");
+      if (heatRatio > 0.4) {
+        coreGrad.addColorStop(0, "#fff5cc");
+        coreGrad.addColorStop(0.45, "#ff7b2e");
+        coreGrad.addColorStop(1, "#5c1b0c");
+      } else {
+        coreGrad.addColorStop(0, "#ff9955");
+        coreGrad.addColorStop(0.45, "#7d2e1b");
+        coreGrad.addColorStop(1, "#241614");
+      }
       ctx.fillStyle = coreGrad;
       ctx.beginPath();
       ctx.arc(v.x, v.y, coreR, 0, Math.PI * 2);
@@ -537,6 +595,14 @@ export class World {
       ctx.moveTo(v.x, v.y - coreR);
       ctx.lineTo(v.x, v.y + coreR);
       ctx.stroke();
+      ctx.restore();
+
+      // Compact temperature readout for quick identification
+      ctx.save();
+      ctx.font = "700 11px Inter, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = ringColor;
+      ctx.fillText(`${Math.round(v.temp)}°C`, v.x, v.y + coreR + 22);
       ctx.restore();
     }
 

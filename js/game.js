@@ -114,6 +114,16 @@ export class Game {
     this.player.tryDash(dir.x, dir.y, this.particles, this.audio);
   }
 
+  stokeNearbyVent() {
+    if (this.state !== "playing") return;
+    const vent = this.world.getNearestVent(this.player.x, this.player.y);
+    if (vent && this.world.stokeVent(vent, 42, this.particles)) {
+      this.audio.unlock();
+      this.audio.playSpore(true);
+      this.score += 20;
+    }
+  }
+
   getInputDirection() {
     let x = 0;
     let y = 0;
@@ -290,6 +300,22 @@ export class Game {
 
     if (this.state === "playing" || this.state === "paused") {
       this.player.draw(this.ctx);
+
+      // Show interactive stoke prompt when near a cooling furnace
+      const nearby = this.world.getNearestVent(this.player.x, this.player.y);
+      if (nearby && nearby.temp < 72 && this.state === "playing") {
+        this.ctx.save();
+        this.ctx.font = "700 11px Inter, Segoe UI, sans-serif";
+        this.ctx.textAlign = "center";
+        this.ctx.fillStyle = "rgba(10, 14, 22, 0.78)";
+        this.ctx.fillRect(nearby.x - 36, nearby.y - nearby.coreRadius - 32, 72, 20);
+        this.ctx.strokeStyle = "rgba(255, 209, 102, 0.75)";
+        this.ctx.lineWidth = 1;
+        this.ctx.strokeRect(nearby.x - 36, nearby.y - nearby.coreRadius - 32, 72, 20);
+        this.ctx.fillStyle = "#ffd166";
+        this.ctx.fillText("[E] STOKE", nearby.x, nearby.y - nearby.coreRadius - 18);
+        this.ctx.restore();
+      }
     }
 
     this.ctx.restore();
