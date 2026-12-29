@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ember Thermophile</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Ember Thermophile Game Canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-group hud-left">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
+        <div class="stat-box multiplier-box" id="multiplier-box">
+          <span class="stat-label">ZONE</span>
+          <span id="hud-mult" class="stat-value">1x</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="bar-wrapper">
+          <div class="bar-header">
+            <span>CORE TEMP</span>
+            <span id="hud-temp-text">68°C</span>
+          </div>
+          <div class="temp-track">
+            <div class="temp-optimal-band" aria-hidden="true"></div>
+            <div id="hud-temp-fill" class="temp-fill"></div>
+          </div>
+        </div>
+        <div class="bar-wrapper dash-wrapper">
+          <div class="bar-header">
+            <span>DASH</span>
+            <span id="hud-dash-text">READY</span>
+          </div>
+          <div class="dash-track">
+            <div id="hud-dash-fill" class="dash-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute / Unmute (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="overlay-menu" class="overlay">
+      <div class="panel">
+        <div class="badge">DEEP-SEA SURVIVAL</div>
+        <h1 class="title">Ember <span>Thermophile</span></h1>
+        <p class="subtitle">
+          Thrive in the hydrothermal vents. Collect ember spores, stay in the
+          <strong>Optimal Heat Zone</strong> for a <strong>2x</strong> score boost, and avoid cryo-drifters.
+        </p>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+          <div class="control-item"><kbd>Space</kbd> / <kbd>Click</kbd> Ember Dash</div>
+          <div class="control-item"><kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute</div>
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">Ignite &amp; Dive</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel panel-compact">
+        <h2 class="overlay-heading">Paused</h2>
+        <p class="subtitle">Thermal core stabilized.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel panel-compact">
+        <div class="badge badge-cold">THERMAL LOSS</div>
+        <h2 class="overlay-heading">Core Frozen</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="stat-label">SCORE</span>
+            <span id="over-score" class="summary-value">0</span>
+          </div>
+          <div class="summary-card">
+            <span class="stat-label">BEST</span>
+            <span id="over-best" class="summary-value">0</span>
+          </div>
+          <div class="summary-card">
+            <span class="stat-label">TIME</span>
+            <span id="over-time" class="summary-value">0s</span>
+          </div>
+          <div class="summary-card">
+            <span class="stat-label">SPORES</span>
+            <span id="over-spores" class="summary-value">0</span>
+          </div>
+        </div>
+        <button id="btn-retry" class="primary-btn" type="button">Re-Ignite</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

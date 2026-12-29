@@ -1,0 +1,118 @@
+import { Game } from "./game.js";
+
+const canvas = document.getElementById("game-canvas");
+
+const elements = {
+  hud: document.getElementById("hud"),
+  hudScore: document.getElementById("hud-score"),
+  hudBest: document.getElementById("hud-best"),
+  hudMult: document.getElementById("hud-mult"),
+  multBox: document.getElementById("multiplier-box"),
+  hudTempText: document.getElementById("hud-temp-text"),
+  hudTempFill: document.getElementById("hud-temp-fill"),
+  hudDashText: document.getElementById("hud-dash-text"),
+  hudDashFill: document.getElementById("hud-dash-fill"),
+  btnMute: document.getElementById("btn-mute"),
+  btnPause: document.getElementById("btn-pause"),
+  overlayMenu: document.getElementById("overlay-menu"),
+  overlayPause: document.getElementById("overlay-pause"),
+  overlayGameOver: document.getElementById("overlay-gameover"),
+  btnStart: document.getElementById("btn-start"),
+  btnResume: document.getElementById("btn-resume"),
+  btnRestartPause: document.getElementById("btn-restart-pause"),
+  btnRetry: document.getElementById("btn-retry"),
+  overScore: document.getElementById("over-score"),
+  overBest: document.getElementById("over-best"),
+  overTime: document.getElementById("over-time"),
+  overSpores: document.getElementById("over-spores"),
+};
+
+const ui = {
+  showPlaying() {
+    elements.hud.classList.remove("hidden");
+    elements.overlayMenu.classList.add("hidden");
+    elements.overlayPause.classList.add("hidden");
+    elements.overlayGameOver.classList.add("hidden");
+  },
+  showPause() {
+    elements.overlayPause.classList.remove("hidden");
+  },
+  showGameOver({ score, best, time, spores }) {
+    elements.overScore.textContent = score;
+    elements.overBest.textContent = best;
+    elements.overTime.textContent = `${time}s`;
+    elements.overSpores.textContent = spores;
+    elements.overlayGameOver.classList.remove("hidden");
+  },
+  updateBest(best) {
+    elements.hudBest.textContent = best;
+  },
+  updateHud({ score, best, temp, optimal, dashRatio, dashReady }) {
+    elements.hudScore.textContent = score;
+    elements.hudBest.textContent = best;
+    elements.hudMult.textContent = optimal ? "2x" : "1x";
+    elements.multBox.classList.toggle("optimal", optimal);
+    elements.hudTempText.textContent = `${Math.round(temp)}°C`;
+    elements.hudTempFill.style.width = `${temp}%`;
+    elements.hudDashFill.style.width = `${dashRatio * 100}%`;
+    elements.hudDashText.textContent = dashReady ? "READY" : "CHARGING";
+  },
+  setMuted(muted) {
+    elements.btnMute.textContent = muted ? "🔇" : "🔊";
+  },
+};
+
+const game = new Game(canvas, ui);
+
+// UI buttons
+elements.btnStart.addEventListener("click", () => game.start());
+elements.btnRetry.addEventListener("click", () => game.start());
+elements.btnResume.addEventListener("click", () => game.togglePause());
+elements.btnRestartPause.addEventListener("click", () => game.start());
+elements.btnPause.addEventListener("click", () => game.togglePause());
+elements.btnMute.addEventListener("click", () => game.toggleMute());
+
+// Resize
+window.addEventListener("resize", () => game.resize());
+
+// Keyboard controls
+window.addEventListener("keydown", (e) => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
+  game.keys.add(e.code);
+
+  if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
+    game.triggerDash();
+  } else if (e.code === "KeyP" || e.code === "Escape") {
+    game.togglePause();
+  } else if (e.code === "KeyM") {
+    game.toggleMute();
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  game.keys.delete(e.code);
+});
+
+// Pointer / touch controls
+canvas.addEventListener("pointermove", (e) => {
+  game.pointer.active = true;
+  game.pointer.x = e.clientX;
+  game.pointer.y = e.clientY;
+});
+
+canvas.addEventListener("pointerleave", () => {
+  game.pointer.active = false;
+});
+
+canvas.addEventListener("pointerdown", (e) => {
+  game.pointer.active = true;
+  game.pointer.x = e.clientX;
+  game.pointer.y = e.clientY;
+  if (game.state === "playing") {
+    game.triggerDash();
+  }
+});
+
+game.run();
