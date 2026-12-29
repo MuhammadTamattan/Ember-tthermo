@@ -86,6 +86,7 @@ export class Game {
 
     this.particles.clear();
     this.world.generateVents();
+    this.world.lockDoors();
     this.world.clearEntities();
     this.player.reset(this.width / 2, this.height / 2);
 
@@ -224,6 +225,7 @@ export class Game {
       if (this.storedEnergy >= this.maxEnergy) {
         this.storedEnergy = 0;
         this.activations += 1;
+        this.world.unlockDoors();
         this.score += 200 * mult;
         this.player.temp = clamp(this.player.temp + 18, CONFIG.TEMP_MIN, CONFIG.TEMP_MAX);
         this.particles.burst(this.player.x, this.player.y, 24, "#ffd166", 70, 240, 4.5);

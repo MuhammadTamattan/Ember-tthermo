@@ -12,6 +12,7 @@ export class World {
     this.charcoalBeds = [];
     this.chains = [];
     this.thermopile = null; // { a: vent, b: vent, gradient: 0, energy: 0 }
+    this.doors = []; // energy-powered auxiliary doors
     this.bgCanvas = document.createElement("canvas");
     this.bgDirty = true;
 
@@ -84,6 +85,25 @@ export class World {
         phase: rand(0, Math.PI * 2),
         heat: rand(0.25, 1),
       });
+    }
+
+    // Energy-powered auxiliary doors on left and right forge walls
+    this.doors = [
+      { x: 18, y: this.height * 0.52, w: 30, h: 112, unlocked: false, openProgress: 0, side: "left" },
+      { x: this.width - 48, y: this.height * 0.52, w: 30, h: 112, unlocked: false, openProgress: 0, side: "right" },
+    ];
+  }
+
+  unlockDoors() {
+    for (const d of this.doors) {
+      d.unlocked = true;
+    }
+  }
+
+  lockDoors() {
+    for (const d of this.doors) {
+      d.unlocked = false;
+      d.openProgress = 0;
     }
   }
 
@@ -463,6 +483,12 @@ export class World {
       this.thermopile.pulseOffset += dt * (1.2 + this.thermopile.gradient * 0.045);
     }
 
+    // Smoothly animate auxiliary doors when unlocked
+    for (const d of this.doors) {
+      const target = d.unlocked ? 1 : 0;
+      d.openProgress += (target - d.openProgress) * Math.min(1, dt * 3.2);
+    }
+
     // Spores drift
     for (const s of this.spores) {
       s.x += s.vx * dt;
@@ -546,6 +572,41 @@ export class World {
 
     // Pumping bellows silhouette in background
     this.drawBellowsSilhouette(ctx, time);
+
+    // Energy-powered auxiliary doors
+    for (const d of this.doors) {
+      const halfH = d.h * 0.5;
+      const slide = d.openProgress * (halfH - 8);
+      ctx.save();
+
+      // Inner chamber glow revealed as door opens
+      if (d.openProgress > 0.02) {
+        ctx.fillStyle = `rgba(255, 196, 86, ${d.openProgress * 0.72})`;
+        ctx.fillRect(d.x + 2, d.y - halfH + 2, d.w - 4, d.h - 4);
+      } else {
+        ctx.fillStyle = "#120d0e";
+        ctx.fillRect(d.x + 2, d.y - halfH + 2, d.w - 4, d.h - 4);
+      }
+
+      // Upper and lower sliding iron door leaves
+      ctx.fillStyle = "#2b2324";
+      ctx.fillRect(d.x, d.y - halfH, d.w, halfH - slide);
+      ctx.fillRect(d.x, d.y + slide, d.w, halfH - slide);
+
+      // Door frame
+      ctx.strokeStyle = d.unlocked ? "#ffd166" : "#5a4642";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(d.x, d.y - halfH, d.w, d.h);
+
+      // Power status indicator lamp
+      ctx.fillStyle = d.unlocked ? "#ffd166" : "#ff4d4d";
+      ctx.shadowColor = d.unlocked ? "#ffd166" : "#ff4d4d";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(d.x + d.w * 0.5, d.y - halfH - 12, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Cooling charcoal ember beds along floor
     for (const bed of this.charcoalBeds) {
